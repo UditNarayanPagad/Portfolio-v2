@@ -1,7 +1,15 @@
 "use client";
 
 import { useState } from "react";
-import { motion, MotionConfig } from "framer-motion";
+import { useTheme } from "next-themes";
+import { FiMoon, FiSun } from "react-icons/fi";
+import { SiReact, SiTypescript, SiNodedotjs, SiMongodb } from "react-icons/si";
+import {
+  motion,
+  MotionConfig,
+  useScroll,
+  useReducedMotion,
+} from "framer-motion";
 import {
   FiArrowDown,
   FiArrowUpRight,
@@ -54,80 +62,125 @@ const layers = [
   { label: "UI", tools: "React / Next.js", color: "#ff622e", edge: "#cf3c14" },
 ];
 
+function ThemeSwitch() {
+  const { resolvedTheme, setTheme } = useTheme();
+  return (
+    <button
+      className="theme"
+      aria-label="Toggle dark mode"
+      aria-pressed={resolvedTheme === "dark"}
+      onClick={() => setTheme(resolvedTheme === "dark" ? "light" : "dark")}
+    >
+      <FiSun />
+      <FiMoon />
+    </button>
+  );
+}
+
 function Stack() {
+  const reduced = useReducedMotion();
   const [active, select] = useState(2);
   return (
     <figure>
-      <svg viewBox="0 0 480 430" aria-hidden="true">
-        <defs>
-          <pattern
-            id="dots"
-            width="17"
-            height="17"
-            patternUnits="userSpaceOnUse"
-          >
-            <circle cx="2" cy="2" r="1" fill="#a5adb1" />
-          </pattern>
-          <path
-            id="tile"
-            d="M73 0 Q61 -7 73 -14 L226 -93 Q240 -100 254 -93 L407 -14 Q419 -7 407 0 L254 79 Q240 86 226 79Z"
-          />
-        </defs>
-        <rect width="480" height="430" fill="url(#dots)" opacity=".65" />
-        <use href="#tile" y="333" fill="#182737" opacity=".12" />
-        <path
-          d="M73 114V320 M407 114V320 M240 180V410"
-          stroke="currentColor"
-          strokeDasharray="4 5"
-        />
-        {layers.map(({ color, edge, label }, i) => (
-          <g
-            key={label}
-            transform={`translate(0 ${310 - i * 92})`}
-            onClick={() => select(i)}
-            style={{ cursor: "pointer" }}
-          >
-            <motion.g
-              animate={{ y: active === i ? -16 : 0 }}
-              transition={{ type: "spring", stiffness: 180, damping: 15 }}
+      <div
+        className="scene"
+        onPointerMove={(e) => {
+          if (reduced || e.pointerType !== "mouse") return;
+          const el = e.currentTarget;
+          const box = el.getBoundingClientRect();
+          el.style.setProperty(
+            "--tilt",
+            ((e.clientX - box.left) / box.width - 0.5) * 18 + "deg",
+          );
+          el.style.setProperty(
+            "--pitch",
+            (0.5 - (e.clientY - box.top) / box.height) * 14 + "deg",
+          );
+        }}
+        onPointerLeave={(e) => {
+          e.currentTarget.style.removeProperty("--tilt");
+          e.currentTarget.style.removeProperty("--pitch");
+        }}
+      >
+        <div className="orbit" aria-hidden="true">
+          {[SiReact, SiTypescript, SiNodedotjs, SiMongodb].map((Logo, i) => (
+            <span key={i}>
+              <Logo />
+            </span>
+          ))}
+        </div>
+        <svg className="layers" viewBox="0 0 480 430" aria-hidden="true">
+          <defs>
+            <pattern
+              id="dots"
+              width="17"
+              height="17"
+              patternUnits="userSpaceOnUse"
             >
-              <g stroke="#182737" strokeWidth="2">
-                <path
-                  fill={edge}
-                  d="M67 -7V15Q67 19 73 22L226 101Q240 108 254 101L407 22Q413 19 413 15V-7Z"
-                />
-                <use href="#tile" fill={color} />
-              </g>
-              <path
-                d="M240 83V105L407 22Q413 19 413 15V-7L407 0Z"
-                opacity=".15"
-              />
-              {[0, 1, 2].map((n) => (
-                <circle
-                  key={n}
-                  cx={366 + 12 * n}
-                  cy={33 - 6 * n}
-                  r="3"
-                  fill={active === i ? "#fff" : "#ff642e"}
-                  stroke="#182737"
-                />
-              ))}
-              {i === 2 && (
-                <g
-                  className="float"
-                  fill="none"
-                  stroke="white"
-                  strokeWidth="11"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                >
-                  <path d="M202 -30L163 -10L202 10M278 -30L317 -10L278 10M255 -43L225 23" />
+              <circle cx="2" cy="2" r="1" fill="#a5adb1" />
+            </pattern>
+            <path
+              id="tile"
+              d="M73 0 Q61 -7 73 -14 L226 -93 Q240 -100 254 -93 L407 -14 Q419 -7 407 0 L254 79 Q240 86 226 79Z"
+            />
+          </defs>
+          <rect width="480" height="430" fill="url(#dots)" opacity=".35" />
+          <use href="#tile" y="333" fill="#182737" opacity=".12" />
+          <path
+            d="M73 114V320 M407 114V320 M240 180V410"
+            stroke="currentColor"
+            strokeDasharray="4 5"
+          />
+          {layers.map(({ color, edge, label }, i) => (
+            <g
+              key={label}
+              transform={`translate(0 ${310 - i * 92})`}
+              onClick={() => select(i)}
+              style={{ cursor: "pointer" }}
+            >
+              <motion.g
+                initial={reduced ? false : { y: 60, opacity: 0 }}
+                animate={{ y: active === i ? -16 : 0, opacity: 1 }}
+                transition={{ type: "spring", stiffness: 180, damping: 15 }}
+              >
+                <g stroke="#182737" strokeWidth="2">
+                  <path
+                    fill={edge}
+                    d="M67 -7V15Q67 19 73 22L226 101Q240 108 254 101L407 22Q413 19 413 15V-7Z"
+                  />
+                  <use href="#tile" fill={color} />
                 </g>
-              )}
-            </motion.g>
-          </g>
-        ))}
-      </svg>
+                <path
+                  d="M240 83V105L407 22Q413 19 413 15V-7L407 0Z"
+                  opacity=".15"
+                />
+                {[0, 1, 2].map((n) => (
+                  <circle
+                    key={n}
+                    cx={366 + 12 * n}
+                    cy={33 - 6 * n}
+                    r="3"
+                    fill={active === i ? "#fff" : "#ff642e"}
+                    stroke="#182737"
+                  />
+                ))}
+                {i === 2 && (
+                  <g
+                    className="float"
+                    fill="none"
+                    stroke="white"
+                    strokeWidth="11"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  >
+                    <path d="M202 -30L163 -10L202 10M278 -30L317 -10L278 10M255 -43L225 23" />
+                  </g>
+                )}
+              </motion.g>
+            </g>
+          ))}
+        </svg>
+      </div>
       <figcaption>
         {layers.map(({ label }, i) => (
           <button
@@ -145,6 +198,7 @@ function Stack() {
 }
 
 export default function Page() {
+  const { scrollYProgress } = useScroll();
   const [status, setStatus] = useState("");
   async function copyEmail() {
     try {
@@ -157,6 +211,7 @@ export default function Page() {
   }
   return (
     <MotionConfig reducedMotion="user">
+      <motion.div className="progress" style={{ scaleX: scrollYProgress }} />
       <header id="top">
         <a className="mark" href="#top">
           UNP<span>.</span>
@@ -167,6 +222,7 @@ export default function Page() {
           <a href="#contact">
             Contact <FiArrowUpRight />
           </a>
+          <ThemeSwitch />
         </nav>
       </header>
       <main>
@@ -176,7 +232,8 @@ export default function Page() {
             <h1>
               Udit Narayan
               <br />
-              Pagad<span>.</span>
+              <em>Pagad</em>
+              <span>.</span>
             </h1>
             <p>
               I build web apps that help teams manage stock, organize work and
@@ -198,30 +255,39 @@ export default function Page() {
           <h2>
             Selected work<span>.</span>
           </h2>
-          {projects.map(({ title, repo, icon: Icon, summary, stack }) => (
-            <motion.a
-              className="project"
-              key={repo}
-              href={github + "/" + repo}
-              initial={{ y: 20 }}
-              whileInView={{ y: 0 }}
-              viewport={{ once: true }}
-            >
-              <Icon className="symbol" />
-              <div>
-                <h3>{title}</h3>
-                <p>{summary}</p>
-                <div className="tags">
-                  {stack.map((tool) => (
-                    <span key={tool}>{tool}</span>
-                  ))}
-                </div>
-              </div>
-              <strong>
-                Source <FiArrowUpRight />
-              </strong>
-            </motion.a>
-          ))}
+          <div className="cards">
+            {projects.map(
+              ({ title, repo, icon: Icon, summary, stack }, index) => (
+                <motion.a
+                  className="project"
+                  key={repo}
+                  href={github + "/" + repo}
+                  initial={{ y: 42 }}
+                  transition={{ duration: 0.55, delay: index * 0.09 }}
+                  whileInView={{ y: 0 }}
+                  viewport={{ once: true }}
+                >
+                  <div className="art" aria-hidden="true">
+                    <span className="halo" />
+                    <Icon className="symbol" />
+                    <span className="serial">0{index + 1} / 03</span>
+                  </div>
+                  <div>
+                    <h3>{title}</h3>
+                    <p>{summary}</p>
+                    <div className="tags">
+                      {stack.map((tool) => (
+                        <span key={tool}>{tool}</span>
+                      ))}
+                    </div>
+                  </div>
+                  <strong>
+                    Source <FiArrowUpRight />
+                  </strong>
+                </motion.a>
+              ),
+            )}
+          </div>
         </section>
         <section id="about">
           <small>02 / About me</small>

@@ -1,3 +1,4 @@
+import { ThemeProvider } from "./provider";
 import type { Metadata } from "next";
 import "@fontsource-variable/inter/wght.css";
 import "./globals.css";
@@ -14,8 +15,12 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en">
-      <body>{children}</body>
+    <html lang="en" suppressHydrationWarning>
+      <body>
+        <ThemeProvider attribute="class" defaultTheme="system">
+          {children}
+        </ThemeProvider>
+      </body>
     </html>
   );
 }
